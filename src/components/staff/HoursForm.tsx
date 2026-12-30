@@ -8,6 +8,7 @@ import {
   dayLabel, endLabel, endOptions, money, plural, roundCents, savedTimes, startOptions, toHours, toTime, today, usualJobs, usualTimes,
 } from "@/lib/timesheet";
 import type { TimeEntry } from "@/types";
+import type { FormStart } from "@/lib/suggestions";
 import { Chips, control, DateField, Field, primaryButton } from "./fields";
 
 type Errors = Partial<Record<"description" | "date" | "start" | "end" | "hours" | "rate" | "count", string>>;
@@ -16,26 +17,27 @@ interface HoursFormProps {
   userId: string;
   recent: TimeEntry[];
   entry?: TimeEntry; // set when changing a saved entry
+  start?: FormStart; // set when the day comes from the calendar
   onSaved: (day: string, keepOpen: boolean) => void;
   onCancel: () => void;
 }
 
 const text = (n: number | null | undefined) => (n == null ? "" : String(n));
 
-export const HoursForm = ({ userId, recent, entry, onSaved, onCancel }: HoursFormProps) => {
+export const HoursForm = ({ userId, recent, entry, start: from, onSaved, onCancel }: HoursFormProps) => {
   const saved = entry ? savedTimes(entry) : null;
   const lastRate = (type: TimeEntry["work_type"]) => {
     const last = recent.find((r) => r.work_type === type);
     return type === "hourly" ? text(last?.hourly_rate) : "";
   };
-  const [type, setType] = useState<TimeEntry["work_type"]>(entry?.work_type || "hourly");
-  const [description, setDescription] = useState(entry?.job_description || "");
-  const [date, setDate] = useState(entry?.date || today());
+  const [type, setType] = useState<TimeEntry["work_type"]>(entry?.work_type || from?.type || "hourly");
+  const [description, setDescription] = useState(entry?.job_description || from?.description || "");
+  const [date, setDate] = useState(entry?.date || from?.date || today());
   const [start, setStart] = useState<number | null>(saved?.start ?? null);
   const [end, setEnd] = useState<number | null>(saved?.end ?? null);
   // null: hours come from the times. Text: typed by hand, as on older entries whose hours do not match their times.
   const [typedHours, setTypedHours] = useState<string | null>(entry && entry.work_type === "hourly" && !saved?.fits ? text(entry.hours) : null);
-  const [rate, setRate] = useState(entry ? text(entry.work_type === "hourly" ? entry.hourly_rate : entry.job_rate) : lastRate("hourly"));
+  const [rate, setRate] = useState(entry ? text(entry.work_type === "hourly" ? entry.hourly_rate : entry.job_rate) : from ? text(from.rate) : lastRate("hourly"));
   const [count, setCount] = useState(entry?.job_count ? text(entry.job_count) : "1");
   const [jobTimes, setJobTimes] = useState(entry?.work_type === "job" && saved?.start != null);
   const [errors, setErrors] = useState<Errors>({});
@@ -151,6 +153,7 @@ export const HoursForm = ({ userId, recent, entry, onSaved, onCancel }: HoursFor
       className="space-y-4 rounded-xl border bg-card p-4"
     >
       <h2 className="text-lg font-medium">{entry ? "Edit hours" : "Add hours"}</h2>
+      {from?.note && <p className="rounded-md bg-muted px-3 py-2 text-sm">Calendar 寫：{from.note}<span className="block text-muted-foreground">請填返實際時間。</span></p>}
 
       <Chips
         label="Recent（一撳就填好 Description 同 Rate）"

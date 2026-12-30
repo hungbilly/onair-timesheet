@@ -6,8 +6,9 @@ import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { ExpensesTab } from "@/components/staff/ExpensesTab";
 import { ListState, MonthBar, Notice } from "@/components/staff/fields";
 import { HoursTab } from "@/components/staff/HoursTab";
-import { approve, loadMonths, loadOpen, loadPeople, openingMonth, removeApproval, type Person, type PersonMonth } from "@/lib/payroll";
+import { approve, loadMonths, loadMissing, loadOpen, loadPeople, openingMonth, removeApproval, type Person, type PersonMonth } from "@/lib/payroll";
 import { exportCsv, exportXlsx } from "@/lib/payrollExport";
+import type { Suggestion } from "@/lib/suggestions";
 import { money, monthLabel, plural, toHours } from "@/lib/timesheet";
 import { cn } from "@/lib/utils";
 import ExportDataDialog from "./ExportDataDialog";
@@ -36,6 +37,8 @@ const Payroll = () => {
   const [month, setMonth] = useState(openingMonth);
   const [lines, setLines] = useState<PersonMonth[]>([]);
   const [open, setOpen] = useState<PersonMonth[]>([]);
+  const [missing, setMissing] = useState<Suggestion[]>([]);
+  const [showMissing, setShowMissing] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [chosen, setChosen] = useState<Person | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,12 +53,13 @@ const Payroll = () => {
     const ask = ++latest.current;
     try {
       const everyone = known.current || (await loadPeople());
-      const [now, earlier] = await Promise.all([loadMonths(everyone, month), loadOpen(everyone)]);
+      const [now, earlier, notEntered] = await Promise.all([loadMonths(everyone, month), loadOpen(everyone), loadMissing(month).catch(() => [])]);
       if (ask !== latest.current) return;
       known.current = everyone;
       setPeople(everyone);
       setLines(now);
       setOpen(earlier);
+      setMissing(notEntered);
       setState("ready");
     } catch (error) {
       console.error("Error loading payroll:", error);
@@ -68,6 +72,7 @@ const Payroll = () => {
     if (next === month) return;
     setState("loading");
     setLines([]);
+    setMissing([]);
     setMonth(next);
   };
   const choose = (person: Person | null) => {
@@ -96,6 +101,8 @@ const Payroll = () => {
   const sum = lines.reduce((n, l) => n + total(l), 0);
   const waiting = lines.filter((l) => !l.approvedAt || l.lateCount).length;
   const earlier = open.filter((l) => l.month !== month);
+  const late = (people || []).map((person) => ({ person, days: [...new Set(missing.filter((s) => s.user_id === person.id).map((s) => Number(s.date.slice(8))))].sort((a, b) => a - b) }))
+    .filter((x) => x.days.length).sort((a, b) => b.days.length - a.days.length);
   const mine = chosen && lines.find((l) => l.person.id === chosen.id);
 
   const undo = (
@@ -155,6 +162,27 @@ const Payroll = () => {
 
       <MonthBar month={month} onChange={changeMonth}
         summary={state !== "ready" ? " " : lines.length ? `${lines.length} ${lines.length === 1 ? "person" : "people"} · ${money(sum)} · ${waiting ? `${waiting} to approve` : "All approved"}` : "$0"} />
+
+      {state === "ready" && late.length > 0 && (
+        <section className="rounded-xl border border-[#1b3a6b]/30 bg-[#eaf0f9] px-4 py-2">
+          <button type="button" aria-expanded={showMissing} onClick={() => setShowMissing(!showMissing)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+            <span><strong className="font-medium text-[#1b3a6b]">{late.length} 位同事有工未入數</strong><span className="block text-sm text-muted-foreground">Calendar 有，Timesheet 未有</span></span>
+            <ChevronRight className={cn("h-5 w-5 shrink-0 transition-transform", showMissing && "rotate-90")} />
+          </button>
+          {showMissing && (
+            <ul className="mt-1 divide-y divide-[#1b3a6b]/15 border-t border-[#1b3a6b]/15">
+              {late.map(({ person, days }) => (
+                <li key={person.id}>
+                  <button type="button" onClick={() => choose(person)} className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left">
+                    <span className="min-w-0 break-words font-medium">{person.full_name}</span>
+                    <span className="flex items-center gap-1 text-right text-sm">{days.join(", ")} {monthLabel(month).slice(0, 3)}<ChevronRight className="h-4 w-4 shrink-0" /></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {state !== "ready" || !lines.length ? (
         <ListState failed={state === "failed"} loading={state === "loading"} empty="呢個月未有記錄。" onRetry={() => { setState("loading"); load(); }} />
