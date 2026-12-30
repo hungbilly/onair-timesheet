@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_invites: {
+        Row: { created_at: string; created_by: string | null; email: string; full_name: string | null; role: Database["public"]["Enums"]["user_role"] }
+        Insert: { created_at?: string; created_by?: string | null; email: string; full_name?: string | null; role?: Database["public"]["Enums"]["user_role"] }
+        Update: { created_at?: string; created_by?: string | null; email?: string; full_name?: string | null; role?: Database["public"]["Enums"]["user_role"] }
+        Relationships: []
+      }
       company_income: {
         Row: {
           amount: number
