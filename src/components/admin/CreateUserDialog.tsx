@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { addAccount } from "@/lib/addAccount";
 
 interface CreateUserDialogProps {
   onUserCreated: () => void;
@@ -30,50 +30,27 @@ const CreateUserDialog = ({ onUserCreated }: CreateUserDialogProps) => {
   const [role, setRole] = useState<"admin" | "manager" | "staff">("staff");
   const [isOpen, setIsOpen] = useState(false);
 
+  const [saving, setSaving] = useState(false);
+
   const handleCreateUser = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return toast.error("請填 Email");
+    if (!fullName.trim()) return toast.error("請填 Full Name");
+    if (password.length < 6) return toast.error("Password 最少要 6 個字");
+    setSaving(true);
     try {
-      if (password.length < 6) {
-        toast.error("Password must be at least 6 characters");
-        return;
-      }
-
-      // First, create the user in auth.users
-      const { data: { user }, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (signUpError) throw signUpError;
-      if (!user) throw new Error("No user returned from signUp");
-
-      // Now create/update the profile with full name and role
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .upsert({
-          id: user.id,
-          email: email,
-          full_name: fullName,
-          role: role,
-          updated_at: new Date().toISOString()
-        });
-
-      if (profileError) {
-        console.error("Profile update error:", profileError);
-        throw profileError;
-      }
-
-      toast.success("User created successfully");
+      await addAccount({ email, password, fullName, role });
+      toast.success("Account added");
       setIsOpen(false);
       onUserCreated();
-      
-      // Reset form
       setEmail("");
       setFullName("");
       setPassword("");
       setRole("staff");
     } catch (error) {
-      console.error("Error in handleCreateUser:", error);
-      toast.error("Error creating user");
+      console.error("Error adding account:", error);
+      toast.error(/already registered/i.test((error as Error)?.message || "") ? "呢個 Email 已經有戶口。" : "開唔到戶口，請再試。");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -124,7 +101,7 @@ const CreateUserDialog = ({ onUserCreated }: CreateUserDialogProps) => {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={handleCreateUser}>Create</Button>
+          <Button onClick={handleCreateUser} disabled={saving}>{saving ? "Creating…" : "Create"}</Button>
         </div>
       </DialogContent>
     </Dialog>
