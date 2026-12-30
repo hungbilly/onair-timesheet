@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -151,7 +151,7 @@ const CompanyIncome = () => {
   const filteredRecords = useMemo(() => {
     if (!incomeRecords) return [];
     return incomeRecords.filter(record => {
-      const recordDate = new Date(record.date);
+      const recordDate = parseISO(record.date); // local midnight, so the last day chosen is included
 
       const dateInRange = recordDate >= dateRange.startDate && recordDate <= dateRange.endDate;
       if (!dateInRange) return false;

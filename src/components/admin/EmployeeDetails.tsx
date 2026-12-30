@@ -194,12 +194,12 @@ const EmployeeDetails = () => {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Employee Details</h2>
+        <h2 className="font-medium">Contact &amp; pay details</h2>
         <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogOpenChange}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+            <Button className="h-11 gap-2 bg-[#1b3a6b] text-white hover:bg-[#1b3a6b]/90">
               <Plus className="h-4 w-4" />
-              Add Employee Details
+              Add
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -302,7 +302,7 @@ const EmployeeDetails = () => {
             <TableRow>
               <TableHead>Full Name</TableHead>
               <TableHead>Mobile</TableHead>
-              <TableHead>Salary Details</TableHead>
+              <TableHead className="hidden sm:table-cell">Salary Details</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -320,7 +320,7 @@ const EmployeeDetails = () => {
                     {employee.full_name}
                   </TableCell>
                   <TableCell>{employee.mobile || "-"}</TableCell>
-                  <TableCell className="max-w-xs">
+                  <TableCell className="hidden max-w-xs sm:table-cell">
                     {truncateText(employee.salary_details, 50)}
                   </TableCell>
                   <TableCell className="text-right">

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,12 +21,14 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadReceipt } from "@/lib/uploadReceipt";
+import { primaryButton } from "@/components/staff/fields";
 
 interface CreateVendorBillDialogProps {
+  month: string; // the month on the page
   onBillCreated: () => void;
 }
 
-const CreateVendorBillDialog = ({ onBillCreated }: CreateVendorBillDialogProps) => {
+const CreateVendorBillDialog = ({ month, onBillCreated }: CreateVendorBillDialogProps) => {
   const [open, setOpen] = useState(false);
   const [vendors, setVendors] = useState<{ id: string; name: string; }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,7 +36,7 @@ const CreateVendorBillDialog = ({ onBillCreated }: CreateVendorBillDialogProps) 
     vendorId: "",
     amount: "",
     description: "",
-    dueDate: new Date().toISOString().slice(0, 7), // Default to current month
+    dueDate: month,
     method: "",
   });
   const [file, setFile] = useState<File | null>(null);
@@ -90,7 +91,7 @@ const CreateVendorBillDialog = ({ onBillCreated }: CreateVendorBillDialogProps) 
         vendorId: "",
         amount: "",
         description: "",
-        dueDate: new Date().toISOString().slice(0, 7),
+        dueDate: month,
         method: "",
       });
       setFile(null);
@@ -108,9 +109,8 @@ const CreateVendorBillDialog = ({ onBillCreated }: CreateVendorBillDialogProps) 
       if (isOpen) fetchVendors();
     }}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Bill
+        <Button className={primaryButton}>
+          <Plus /> Add bill
         </Button>
       </DialogTrigger>
       <DialogContent>

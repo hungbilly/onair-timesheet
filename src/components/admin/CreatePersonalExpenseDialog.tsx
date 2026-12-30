@@ -1,4 +1,4 @@
-
+import { today } from "@/lib/timesheet";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -66,7 +66,7 @@ const CreatePersonalExpenseDialog = ({ onExpenseCreated }: CreatePersonalExpense
       details: "",
       amount: "",
       method: "Credit Card (Master)",
-      date: new Date().toISOString().split('T')[0],
+      date: today(),
       paid_by: "Billy",
     },
   });
@@ -102,7 +102,7 @@ const CreatePersonalExpenseDialog = ({ onExpenseCreated }: CreatePersonalExpense
         details: "",
         amount: "",
         method: "Credit Card (Master)",
-        date: new Date().toISOString().split('T')[0],
+        date: today(),
         paid_by: "Billy",
       });
     } catch (error) {

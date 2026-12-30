@@ -7,7 +7,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import Index from "./pages/Index";
-import Manager from "./pages/Manager";
 import Login from "./pages/Login";
 import Admin from "./pages/Admin";
 
@@ -91,11 +90,7 @@ const App = () => (
           />
           <Route
             path="/manager"
-            element={
-              <ProtectedRoute>
-                <Manager />
-              </ProtectedRoute>
-            }
+            element={<Navigate to="/admin" />}
           />
           <Route
             path="/admin"

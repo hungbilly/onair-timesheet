@@ -1,4 +1,4 @@
-
+import { today } from "@/lib/timesheet";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,7 +20,7 @@ interface MonthlyFinancials {
 }
 
 const ProfitLoss = () => {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(today().slice(0, 7));
   const [financials, setFinancials] = useState<MonthlyFinancials>({
     companyIncome: 0,
     employeeSalaries: 0,
@@ -145,6 +145,9 @@ const ProfitLoss = () => {
         </div>
       ) : (
         <>
+          {financials.companyIncome === 0 && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm">呢個月冇入 Company Income，所以下面嘅 Net 唔準。</p>
+          )}
           {/* 12-Month Trends Chart */}
           <ProfitLossTrends />
 

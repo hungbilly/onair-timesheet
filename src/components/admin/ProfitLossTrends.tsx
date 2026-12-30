@@ -1,3 +1,4 @@
+import { shiftMonth, today } from "@/lib/timesheet";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
@@ -55,27 +56,10 @@ const ProfitLossTrends = () => {
       // Get selected months period (including current month)
       const selectedPeriod = monthsPeriod[0];
       const monthsArray: string[] = [];
-      const currentDate = new Date();
-      const currentMonthYear = currentDate.toISOString().slice(0, 7);
-      console.log("Current date:", currentDate.toISOString());
-      console.log("Current month year:", currentMonthYear);
-      console.log("Selected period:", selectedPeriod, "months");
-      
-      // Generate consecutive months ending with current month
-      for (let i = selectedPeriod - 1; i >= 0; i--) {
-        const targetDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
-        const monthYear = targetDate.toISOString().slice(0, 7);
-        console.log(`Month ${selectedPeriod - i}:`, monthYear, "->", targetDate.toDateString());
-        monthsArray.push(monthYear);
-      }
-      
-      console.log("Generated months array (should end with current month):", monthsArray);
-      
-      console.log("Generated months:", monthsArray);
-      
+      for (let i = selectedPeriod - 1; i >= 0; i--) monthsArray.push(shiftMonth(today().slice(0, 7), -i));
+
       // Process each unique month
       for (const monthYear of monthsArray) {
-        console.log(`Processing month: ${monthYear}`);
         const { startDate, endDate } = getMonthDateRange(monthYear);
         
         try {
@@ -164,8 +148,6 @@ const ProfitLossTrends = () => {
           });
         }
       }
-      
-      console.log("Trends data loaded:", data);
       setTrendsData(data);
       setIsLoading(false);
     };

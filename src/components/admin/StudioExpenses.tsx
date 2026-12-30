@@ -1,4 +1,4 @@
-
+import { today } from "@/lib/timesheet";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ interface StudioExpensesProps {
 }
 
 const StudioExpenses = ({ refreshTrigger = 0 }: StudioExpensesProps) => {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(today().slice(0, 7));
 
   const exportStudioExpenses = async (format: "csv" | "xlsx") => {
     try {

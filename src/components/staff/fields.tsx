@@ -63,6 +63,9 @@ export const DateField = ({ id, value, error, onChange }: { id: string; value: s
   </Field>
 );
 
+/** Set by the admin page, which shows one person and chooses the month itself. */
+export type Review = { month: string; onMonth: (month: string) => void; approvedAt: string | null; onChanged: () => void };
+
 export const MonthBar = ({ month, summary, onChange }: { month: string; summary: string; onChange: (month: string) => void }) => (
   <div className="flex items-center gap-1">
     <button type="button" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md hover:bg-muted">
@@ -77,6 +80,18 @@ export const MonthBar = ({ month, summary, onChange }: { month: string; summary:
     </button>
   </div>
 );
+
+export const SectionHead = ({ title, summary, action }: { title: string; summary: string; action?: ReactNode }) => (
+  <div className="flex items-end justify-between gap-3">
+    <div className="min-w-0">
+      <h3 className="font-medium">{title}</h3>
+      <p className="text-sm text-muted-foreground">{summary}</p>
+    </div>
+    {action}
+  </div>
+);
+
+export const Notice = ({ children }: { children: ReactNode }) => <p className="text-sm text-amber-800">{children}</p>;
 
 export const ListState = ({ failed, loading, empty, onRetry }: { failed: boolean; loading: boolean; empty: string; onRetry: () => void }) => (
   <div className="py-8 text-center text-muted-foreground">

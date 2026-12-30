@@ -7,8 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TimeEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
 import { dayLabel, daysAgo, money, plural, savedTimes, toHours, toTime, today } from "@/lib/timesheet";
+import { hoursDiffer, isLate } from "@/lib/payroll";
 import { HoursForm } from "./HoursForm";
-import { ListState, MonthBar, primaryButton } from "./fields";
+import { ListState, MonthBar, Notice, primaryButton, SectionHead, type Review } from "./fields";
 
 const details = (e: TimeEntry) => {
   const { start, end } = savedTimes(e);
@@ -16,8 +17,15 @@ const details = (e: TimeEntry) => {
   return times + (e.work_type === "hourly" ? `${plural(toHours(Number(e.hours || 0) * 60), "hr")} × ${money(e.hourly_rate || 0)}` : `${plural(e.job_count || 0, "job")} × ${money(e.job_rate || 0)}`);
 };
 
-export const HoursTab = ({ userId }: { userId: string }) => {
-  const [month, setMonth] = useState(today().slice(0, 7));
+const spanHours = (e: TimeEntry) => {
+  const { start, end } = savedTimes(e);
+  return start != null && end != null ? toHours(end - start) : 0;
+};
+
+export const HoursTab = ({ userId, review }: { userId: string; review?: Review }) => {
+  const [ownMonth, setOwnMonth] = useState(today().slice(0, 7));
+  const month = review?.month ?? ownMonth;
+  const setMonth = review?.onMonth ?? setOwnMonth;
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [recent, setRecent] = useState<TimeEntry[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -58,6 +66,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
   const saved = (day: string, keepOpen: boolean) => {
     if (!keepOpen) { setAdding(false); setEditing(null); }
     loadRecent();
+    review?.onChanged();
     if (day.slice(0, 7) === month) load();
     else setMonth(day.slice(0, 7));
   };
@@ -67,6 +76,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
     setDeleting(null);
     if (error) return toast.error("刪除唔到，請再試。");
     toast.success("Deleted");
+    review?.onChanged();
     load();
     loadRecent();
   };
@@ -80,6 +90,9 @@ export const HoursTab = ({ userId }: { userId: string }) => {
     <div className="space-y-5">
       {adding && recent ? (
         <HoursForm userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
+      ) : review ? (
+        <SectionHead title="Hours" summary={state === "ready" ? summary : " "}
+          action={<Button variant="outline" className="h-11" disabled={adding} onClick={() => { setAdding(true); setEditing(null); }}><Plus /> Add</Button>} />
       ) : (
         <Button className={primaryButton} disabled={adding} onClick={() => { setAdding(true); setEditing(null); }}>
           <Plus /> Add hours
@@ -87,7 +100,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
       )}
 
       <section className="space-y-2">
-        <MonthBar month={month} summary={state === "ready" ? summary : " "} onChange={(m) => { setMonth(m); setEditing(null); }} />
+        {!review && <MonthBar month={month} summary={state === "ready" ? summary : " "} onChange={(m) => { setMonth(m); setEditing(null); }} />}
         {state !== "ready" || !entries.length ? (
           <ListState failed={state === "failed"} loading={state === "loading"} empty="呢個月未有記錄。" onRetry={() => { setState("loading"); load(); }} />
         ) : (
@@ -101,6 +114,8 @@ export const HoursTab = ({ userId }: { userId: string }) => {
                     <p className="text-sm text-muted-foreground">{dayLabel(entry.date)}</p>
                     <p className="break-words font-medium">{entry.job_description || "(No description)"}</p>
                     <p className="text-sm text-muted-foreground">{details(entry)}</p>
+                    {review && hoursDiffer(entry) && <Notice>請核對：Start 至 End 係 {spanHours(entry)} hrs</Notice>}
+                    {review && isLate(entry.created_at, review.approvedAt) && <Notice>Approve 之後先入</Notice>}
                   </div>
                   <p className="shrink-0 text-lg font-medium">{money(entry.total_salary)}</p>
                 </div>
