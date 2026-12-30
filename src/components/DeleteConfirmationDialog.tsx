@@ -19,6 +19,8 @@ interface DeleteConfirmationDialogProps {
   onConfirm: () => void;
   title?: string;
   description?: string;
+  cancelText?: string;
+  confirmText?: string;
 }
 
 const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> = ({
@@ -27,6 +29,8 @@ const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> = ({
   onConfirm,
   title = "Confirm Deletion",
   description = "Are you sure you want to delete this item? This action cannot be undone.",
+  cancelText = "Cancel",
+  confirmText = "Delete",
 }) => {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -39,13 +43,13 @@ const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> = ({
           <AlertDialogCancel asChild>
             <Button variant="outline" size="sm" className="gap-2">
               <X className="h-4 w-4" />
-              Cancel
+              {cancelText}
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button variant="destructive" size="sm" onClick={onConfirm} className="gap-2">
               <Check className="h-4 w-4" />
-              Delete
+              {confirmText}
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>
