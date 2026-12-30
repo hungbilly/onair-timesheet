@@ -1,92 +1,59 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import TimeEntryHistory from "@/components/TimeEntryHistory";
-import ExpenseHistory from "@/components/ExpenseHistory";
-import ProfileEditDialog from "@/components/ProfileEditDialog";
-import ChangePasswordDialog from "@/components/ChangePasswordDialog";
-import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
-import { toast } from "sonner";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
+import ProfileEditDialog from "@/components/ProfileEditDialog";
+import { ExpensesTab } from "@/components/staff/ExpensesTab";
+import { HoursTab } from "@/components/staff/HoursTab";
+import { supabase } from "@/integrations/supabase/client";
+
+const tab = "h-11 rounded text-base data-[state=active]:text-[#1b3a6b]";
+// Both tabs stay in the page, so a half-filled form is still there after looking at the other one.
+const panel = "mt-4 data-[state=inactive]:hidden";
 
 const Index = () => {
   const navigate = useNavigate();
+  const [userId, setUserId] = useState<string | null>(null);
   const [fullName, setFullName] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchUserProfile = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user.id)
-          .single();
-        
-        setFullName(profile?.full_name || null);
-      }
+    const load = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      setUserId(session.user.id);
+      const { data } = await supabase.from("profiles").select("full_name").eq("id", session.user.id).single();
+      setFullName(data?.full_name || null);
     };
-
-    fetchUserProfile();
+    load();
   }, []);
 
-  const handleSignOut = async () => {
-    try {
-      await supabase.auth.signOut();
-      toast.success("Signed out successfully");
-      navigate("/login");
-    } catch (error) {
-      toast.error("Error signing out");
-    }
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) return toast.error("Sign out 唔到，請再試。");
+    navigate("/login");
   };
 
   return (
-    <div className="container mx-auto py-6 px-4 sm:py-10 sm:px-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Employee Dashboard</h1>
-          {fullName && (
-            <p className="text-muted-foreground mt-1">Welcome, {fullName}</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-          <ProfileEditDialog />
-          <ChangePasswordDialog />
-          <Button 
-            variant="outline" 
-            onClick={handleSignOut}
-            className="gap-2"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
-        </div>
-      </div>
-      
-      <div className="mt-8">
-        <Tabs defaultValue="time-history" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger 
-              value="time-history"
-              className="data-[state=active]:bg-purple-500 data-[state=active]:text-white"
-            >
-              Time History
-            </TabsTrigger>
-            <TabsTrigger 
-              value="expense-history"
-              className="data-[state=active]:bg-blue-500 data-[state=active]:text-white"
-            >
-              Expense History
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="time-history" className="mt-6">
-            <TimeEntryHistory />
-          </TabsContent>
-          <TabsContent value="expense-history" className="mt-6">
-            <ExpenseHistory />
-          </TabsContent>
-        </Tabs>
+    <div lang="zh-Hant-HK" className="mx-auto max-w-xl px-4 pb-10 pt-5">
+      <h1 className="mb-4 text-xl font-medium">{fullName ? `Hi, ${fullName}` : "Hi"}</h1>
+      <Tabs defaultValue="hours">
+        <TabsList className="grid h-auto w-full grid-cols-2">
+          <TabsTrigger value="hours" className={tab}>Hours</TabsTrigger>
+          <TabsTrigger value="expenses" className={tab}>Expense</TabsTrigger>
+        </TabsList>
+        {userId && (
+          <>
+            <TabsContent value="hours" forceMount className={panel}><HoursTab userId={userId} /></TabsContent>
+            <TabsContent value="expenses" forceMount className={panel}><ExpensesTab userId={userId} /></TabsContent>
+          </>
+        )}
+      </Tabs>
+      <div className="mt-8 flex flex-wrap justify-center border-t pt-3 text-muted-foreground">
+        <ProfileEditDialog />
+        <ChangePasswordDialog />
+        <Button variant="ghost" className="h-11" onClick={signOut}>Sign out</Button>
       </div>
     </div>
   );
