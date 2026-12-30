@@ -6,7 +6,7 @@ import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExpenseEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
-import { dayLabel, daysAgo, money, today } from "@/lib/timesheet";
+import { dayLabel, daysAgo, money, plural, today } from "@/lib/timesheet";
 import { ExpenseEntryForm } from "./ExpenseEntryForm";
 import { ListState, MonthBar, primaryButton } from "./fields";
 
@@ -60,14 +60,14 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
     if (!error && deleting.receipt_path) await supabase.storage.from("receipts").remove([deleting.receipt_path]);
     setDeleting(null);
     if (error) return toast.error("刪除唔到，請再試。");
-    toast.success("已刪除");
+    toast.success("Deleted");
     load();
     loadRecent();
   };
 
   const total = expenses.reduce((n, e) => n + Number(e.amount || 0), 0);
   const missing = expenses.filter((e) => !e.receipt_path).length;
-  const summary = [money(total), `${expenses.length} 筆`, missing && `${missing} 筆未有收據`].filter(Boolean).join(" · ");
+  const summary = [money(total), plural(expenses.length, "expense"), missing && `${missing} without receipt`].filter(Boolean).join(" · ");
 
   return (
     <div className="space-y-5">
@@ -75,14 +75,14 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
         <ExpenseEntryForm userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
       ) : (
         <Button className={primaryButton} onClick={() => { setAdding(true); setEditing(null); }}>
-          <Plus /> 加報銷
+          <Plus /> Add expense
         </Button>
       )}
 
       <section className="space-y-2">
         <MonthBar month={month} summary={state === "ready" ? summary : " "} onChange={(m) => { setMonth(m); setEditing(null); }} />
         {state !== "ready" || !expenses.length ? (
-          <ListState failed={state === "failed"} loading={state === "loading"} empty="呢個月未有報銷。" onRetry={() => { setState("loading"); load(); }} />
+          <ListState failed={state === "failed"} loading={state === "loading"} empty="呢個月未有 expense。" onRetry={() => { setState("loading"); load(); }} />
         ) : (
           <ul className="space-y-2">
             {expenses.map((expense) => editing === expense.id ? (
@@ -98,10 +98,10 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
                 </div>
                 <div className="-mx-2 flex items-center">
                   {expense.receipt_path ? (
-                    <a href={supabase.storage.from("receipts").getPublicUrl(expense.receipt_path).data.publicUrl} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center px-3 text-sm text-[#1b3a6b] underline underline-offset-4">睇收據</a>
-                  ) : <span className="px-3 text-sm text-amber-800">未有收據</span>}
-                  <button type="button" className="ml-auto h-11 px-3 text-sm text-[#1b3a6b]" onClick={() => { setEditing(expense.id); setAdding(false); }}>改</button>
-                  <button type="button" className="h-11 px-3 text-sm text-red-700" onClick={() => setDeleting(expense)}>刪除</button>
+                    <a href={supabase.storage.from("receipts").getPublicUrl(expense.receipt_path).data.publicUrl} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center px-3 text-sm text-[#1b3a6b] underline underline-offset-4">View receipt</a>
+                  ) : <span className="px-3 text-sm text-amber-800">No receipt</span>}
+                  <button type="button" className="ml-auto h-11 px-3 text-sm text-[#1b3a6b]" onClick={() => { setEditing(expense.id); setAdding(false); }}>Edit</button>
+                  <button type="button" className="h-11 px-3 text-sm text-red-700" onClick={() => setDeleting(expense)}>Delete</button>
                 </div>
               </li>
             ))}
@@ -113,10 +113,10 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
         open={!!deleting}
         onOpenChange={(open) => { if (!open) setDeleting(null); }}
         onConfirm={remove}
-        title="刪除呢筆報銷？"
+        title="Delete 呢筆 expense？"
         description={deleting ? `${dayLabel(deleting.date)} ${deleting.description}，${money(deleting.amount)}。刪咗攞唔返。` : ""}
-        cancelText="唔刪"
-        confirmText="刪除"
+        cancelText="Cancel"
+        confirmText="Delete"
       />
     </div>
   );

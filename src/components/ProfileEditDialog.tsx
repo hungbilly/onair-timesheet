@@ -51,7 +51,7 @@ const ProfileEditDialog = () => {
 
       if (error) throw error;
 
-      toast.success("已改名");
+      toast.success("Name updated");
       setIsOpen(false);
     } catch (error) {
       console.error("Error updating profile:", error);
@@ -62,23 +62,23 @@ const ProfileEditDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="h-11">改名</Button>
+        <Button variant="ghost" className="h-11">Edit name</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>改名</DialogTitle>
+          <DialogTitle>Edit name</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-medium">名</label>
+            <label className="text-sm font-medium">Full name</label>
             <Input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="你個名"
+              placeholder="Your full name"
             />
           </div>
-          <Button onClick={handleUpdateProfile} className="h-12 w-full">儲存</Button>
+          <Button onClick={handleUpdateProfile} className="h-12 w-full">Save</Button>
         </div>
       </DialogContent>
     </Dialog>

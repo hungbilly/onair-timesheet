@@ -43,9 +43,9 @@ export const ExpenseEntryForm = ({ userId, recent, expense, onSaved, onCancel }:
   const save = async (keepOpen: boolean) => {
     if (busy.current) return;
     const found: Errors = {};
-    if (!(Number(amount) > 0)) found.amount = "請填金額";
-    if (!description.trim()) found.description = "請填用途";
-    if (!date) found.date = "請揀日期";
+    if (!(Number(amount) > 0)) found.amount = "請填 Amount";
+    if (!description.trim()) found.description = "請填 Description";
+    if (!date) found.date = "請揀 Date";
     setErrors(found);
     if (Object.keys(found).length) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
@@ -53,7 +53,7 @@ export const ExpenseEntryForm = ({ userId, recent, expense, onSaved, onCancel }:
     }
     busy.current = true;
     setSaving(true);
-    let step = "收據上載唔到";
+    let step = "Receipt 上載唔到";
     try {
       const path = file ? await uploadReceipt(file) : expense?.receipt_path || null;
       step = "儲存唔到";
@@ -63,7 +63,7 @@ export const ExpenseEntryForm = ({ userId, recent, expense, onSaved, onCancel }:
       if (error) throw error;
       // Only after the new receipt is safely saved.
       if (file && expense?.receipt_path) await supabase.storage.from("receipts").remove([expense.receipt_path]);
-      toast.success(`已儲存 ${dayLabel(date)} · ${money(Number(amount))}`);
+      toast.success(`Saved: ${dayLabel(date)} · ${money(Number(amount))}`);
       if (keepOpen) {
         setFile(null);
         setAmount("");
@@ -83,7 +83,7 @@ export const ExpenseEntryForm = ({ userId, recent, expense, onSaved, onCancel }:
 
   return (
     <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); save(false); }} className="space-y-4 rounded-xl border bg-card p-4">
-      <h2 className="text-lg font-medium">{expense ? "改報銷" : "加報銷"}</h2>
+      <h2 className="text-lg font-medium">{expense ? "Edit expense" : "Add expense"}</h2>
 
       <div className="relative">
         <input ref={picker} id="receipt" type="file" accept="image/*,.pdf" className="peer sr-only" onChange={(e) => { if (e.target.files?.[0]) setFile(e.target.files[0]); }} />
@@ -91,27 +91,27 @@ export const ExpenseEntryForm = ({ userId, recent, expense, onSaved, onCancel }:
           {file ? (
             <>
               {preview ? <img src={preview} alt="" className="h-20 w-20 rounded object-cover" onError={() => setPreview(null)} /> : <FileText className="h-8 w-8 shrink-0" />}
-              <span className="min-w-0"><span className="block truncate text-sm">{file.name}</span><span className="text-sm underline">換過張</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm">{file.name}</span><span className="text-sm underline">Change</span></span>
             </>
           ) : (
-            <><Camera className="h-6 w-6" /><span className="text-base font-medium">{expense?.receipt_path ? "已有收據，撳呢度換過張" : "影收據或者揀相"}</span></>
+            <><Camera className="h-6 w-6" /><span className="text-base font-medium">{expense?.receipt_path ? "已有 receipt，撳呢度換過張" : "影 receipt 或者揀相"}</span></>
           )}
         </label>
       </div>
 
-      <Field id="amount" label="金額" error={errors.amount}>
+      <Field id="amount" label="Amount" error={errors.amount}>
         <Input {...invalid("amount", "amount")} type="number" inputMode="decimal" min="0" step="any" value={amount} placeholder="0" className={control} onChange={(e) => { setAmount(e.target.value); clear("amount"); }} />
       </Field>
-      <Field id="purpose" label="用途" error={errors.description}>
-        <Input {...invalid("description", "purpose")} value={description} autoComplete="off" placeholder="例如 Taxi to JW Marriott" className={control} onChange={(e) => { setDescription(e.target.value); clear("description"); }} />
+      <Field id="purpose" label="Description" error={errors.description}>
+        <Input {...invalid("description", "purpose")} value={description} autoComplete="off" placeholder="e.g. Taxi to JW Marriott" className={control} onChange={(e) => { setDescription(e.target.value); clear("description"); }} />
       </Field>
-      <Chips label="你常用" items={words.map((w) => ({ key: w, title: w, on: w === description }))} onPick={(i) => { setDescription(words[i]); clear("description"); }} />
+      <Chips label="Usual" items={words.map((w) => ({ key: w, title: w, on: w === description }))} onPick={(i) => { setDescription(words[i]); clear("description"); }} />
       <DateField id="expense-date" value={date} error={errors.date} onChange={(d) => { setDate(d); clear("date"); }} />
 
       <div className="space-y-2">
-        <Button type="submit" disabled={saving} className={primaryButton}>{saving ? (file ? "上載緊收據…" : "儲存緊…") : "儲存"}</Button>
-        {!expense && <Button type="button" variant="outline" disabled={saving} className="h-12 w-full text-base" onClick={() => save(true)}>儲存，再加一筆</Button>}
-        <Button type="button" variant="ghost" disabled={saving} className="h-12 w-full text-base" onClick={onCancel}>取消</Button>
+        <Button type="submit" disabled={saving} className={primaryButton}>{saving ? (file ? "Uploading receipt…" : "Saving…") : "Save"}</Button>
+        {!expense && <Button type="button" variant="outline" disabled={saving} className="h-12 w-full text-base" onClick={() => save(true)}>Save & add another</Button>}
+        <Button type="button" variant="ghost" disabled={saving} className="h-12 w-full text-base" onClick={onCancel}>Cancel</Button>
       </div>
     </form>
   );

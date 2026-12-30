@@ -6,14 +6,14 @@ import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { TimeEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
-import { dayLabel, daysAgo, money, savedTimes, toHours, toTime, today } from "@/lib/timesheet";
+import { dayLabel, daysAgo, money, plural, savedTimes, toHours, toTime, today } from "@/lib/timesheet";
 import { HoursForm } from "./HoursForm";
 import { ListState, MonthBar, primaryButton } from "./fields";
 
 const details = (e: TimeEntry) => {
   const { start, end } = savedTimes(e);
   const times = start != null && end != null ? `${toTime(start)}–${toTime(end)} · ` : "";
-  return times + (e.work_type === "hourly" ? `${toHours(Number(e.hours || 0) * 60)} 小時 × ${money(e.hourly_rate || 0)}` : `${e.job_count} 單 × ${money(e.job_rate || 0)}`);
+  return times + (e.work_type === "hourly" ? `${plural(toHours(Number(e.hours || 0) * 60), "hr")} × ${money(e.hourly_rate || 0)}` : `${plural(e.job_count || 0, "job")} × ${money(e.job_rate || 0)}`);
 };
 
 export const HoursTab = ({ userId }: { userId: string }) => {
@@ -66,7 +66,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
     const { error } = await supabase.from("timesheet_entries").delete().eq("id", deleting.id);
     setDeleting(null);
     if (error) return toast.error("刪除唔到，請再試。");
-    toast.success("已刪除");
+    toast.success("Deleted");
     load();
     loadRecent();
   };
@@ -74,7 +74,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
   const hours = entries.reduce((n, e) => n + Number(e.hours || 0), 0);
   const jobs = entries.reduce((n, e) => n + Number(e.job_count || 0), 0);
   const total = entries.reduce((n, e) => n + Number(e.total_salary || 0), 0);
-  const summary = [hours && `${toHours(hours * 60)} 小時`, jobs && `${jobs} 單`, money(total)].filter(Boolean).join(" · ");
+  const summary = [hours && plural(toHours(hours * 60), "hr"), jobs && plural(jobs, "job"), money(total)].filter(Boolean).join(" · ");
 
   return (
     <div className="space-y-5">
@@ -82,7 +82,7 @@ export const HoursTab = ({ userId }: { userId: string }) => {
         <HoursForm userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
       ) : (
         <Button className={primaryButton} disabled={adding} onClick={() => { setAdding(true); setEditing(null); }}>
-          <Plus /> 加時數
+          <Plus /> Add hours
         </Button>
       )}
 
@@ -99,14 +99,14 @@ export const HoursTab = ({ userId }: { userId: string }) => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">{dayLabel(entry.date)}</p>
-                    <p className="break-words font-medium">{entry.job_description || "（未填工作）"}</p>
+                    <p className="break-words font-medium">{entry.job_description || "(No description)"}</p>
                     <p className="text-sm text-muted-foreground">{details(entry)}</p>
                   </div>
                   <p className="shrink-0 text-lg font-medium">{money(entry.total_salary)}</p>
                 </div>
                 <div className="-mx-2 flex justify-end">
-                  <button type="button" className="h-11 px-3 text-sm text-[#1b3a6b]" onClick={() => { setEditing(entry.id); setAdding(false); }}>改</button>
-                  <button type="button" className="h-11 px-3 text-sm text-red-700" onClick={() => setDeleting(entry)}>刪除</button>
+                  <button type="button" className="h-11 px-3 text-sm text-[#1b3a6b]" onClick={() => { setEditing(entry.id); setAdding(false); }}>Edit</button>
+                  <button type="button" className="h-11 px-3 text-sm text-red-700" onClick={() => setDeleting(entry)}>Delete</button>
                 </div>
               </li>
             ))}
@@ -118,10 +118,10 @@ export const HoursTab = ({ userId }: { userId: string }) => {
         open={!!deleting}
         onOpenChange={(open) => { if (!open) setDeleting(null); }}
         onConfirm={remove}
-        title="刪除呢筆時數？"
+        title="Delete 呢筆 hours？"
         description={deleting ? `${dayLabel(deleting.date)} ${deleting.job_description}，${money(deleting.total_salary)}。刪咗攞唔返。` : ""}
-        cancelText="唔刪"
-        confirmText="刪除"
+        cancelText="Cancel"
+        confirmText="Delete"
       />
     </div>
   );

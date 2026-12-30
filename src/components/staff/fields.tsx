@@ -41,20 +41,23 @@ export const Chips = ({ label, items, onPick }: { label: string; items: { key: s
   ) : null;
 
 export const DateField = ({ id, value, error, onChange }: { id: string; value: string; error?: string; onChange: (day: string) => void }) => (
-  <Field id={id} label="日期" error={error}>
-    <div className="flex gap-2">
-      <Input id={id} type="date" value={value} aria-describedby={id + "-error"} onChange={(e) => onChange(e.target.value)} className={cn(control, "flex-1 appearance-none")} />
-      {[["今日", today()], ["尋日", daysAgo(1)]].map(([name, day]) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={value === day}
-          onClick={() => onChange(day)}
-          className={cn("h-12 shrink-0 rounded-md border px-3 text-sm", value === day ? "border-[#1b3a6b] bg-[#eaf0f9] text-[#1b3a6b]" : "border-input")}
-        >
-          {name}
-        </button>
-      ))}
+  <Field id={id} label="Date" error={error}>
+    {/* The two buttons move below the date together when the phone is too narrow to show the whole date. */}
+    <div className="flex flex-wrap gap-2">
+      <Input id={id} type="date" value={value} aria-describedby={id + "-error"} onChange={(e) => onChange(e.target.value)} className={cn(control, "w-auto min-w-40 flex-1 basis-40 appearance-none")} />
+      <div className="flex grow gap-2">
+        {[["Today", today()], ["Yesterday", daysAgo(1)]].map(([name, day]) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={value === day}
+            onClick={() => onChange(day)}
+            className={cn("h-12 grow rounded-md border px-2 text-sm", value === day ? "border-[#1b3a6b] bg-[#eaf0f9] text-[#1b3a6b]" : "border-input")}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
     </div>
     {value > today() && <p className="text-sm text-amber-800">留意：呢日未到。</p>}
   </Field>
@@ -62,14 +65,14 @@ export const DateField = ({ id, value, error, onChange }: { id: string; value: s
 
 export const MonthBar = ({ month, summary, onChange }: { month: string; summary: string; onChange: (month: string) => void }) => (
   <div className="flex items-center gap-1">
-    <button type="button" aria-label="上個月" onClick={() => onChange(shiftMonth(month, -1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md hover:bg-muted">
+    <button type="button" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md hover:bg-muted">
       <ChevronLeft className="h-5 w-5" />
     </button>
     <div className="min-w-0 flex-1 text-center">
       <h2 className="font-medium">{monthLabel(month)}</h2>
       <p className="text-sm text-muted-foreground">{summary}</p>
     </div>
-    <button type="button" aria-label="下個月" onClick={() => onChange(shiftMonth(month, 1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md hover:bg-muted">
+    <button type="button" aria-label="Next month" onClick={() => onChange(shiftMonth(month, 1))} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md hover:bg-muted">
       <ChevronRight className="h-5 w-5" />
     </button>
   </div>
@@ -80,8 +83,8 @@ export const ListState = ({ failed, loading, empty, onRetry }: { failed: boolean
     {failed ? (
       <>
         <p>載入唔到，請檢查網絡。</p>
-        <button type="button" onClick={onRetry} className="mt-2 h-12 px-4 text-[#1b3a6b] underline">再試一次</button>
+        <button type="button" onClick={onRetry} className="mt-2 h-12 px-4 text-[#1b3a6b] underline">Try again</button>
       </>
-    ) : loading ? "載入緊…" : empty}
+    ) : loading ? "Loading…" : empty}
   </div>
 );

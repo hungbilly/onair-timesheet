@@ -31,17 +31,17 @@ const Index = () => {
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
-    if (error) return toast.error("登出唔到，請再試。");
+    if (error) return toast.error("Sign out 唔到，請再試。");
     navigate("/login");
   };
 
   return (
     <div lang="zh-Hant-HK" className="mx-auto max-w-xl px-4 pb-10 pt-5">
-      <h1 className="mb-4 text-xl font-medium">{fullName ? `你好，${fullName}` : "你好"}</h1>
+      <h1 className="mb-4 text-xl font-medium">{fullName ? `Hi, ${fullName}` : "Hi"}</h1>
       <Tabs defaultValue="hours">
         <TabsList className="grid h-auto w-full grid-cols-2">
-          <TabsTrigger value="hours" className={tab}>時數</TabsTrigger>
-          <TabsTrigger value="expenses" className={tab}>報銷</TabsTrigger>
+          <TabsTrigger value="hours" className={tab}>Hours</TabsTrigger>
+          <TabsTrigger value="expenses" className={tab}>Expense</TabsTrigger>
         </TabsList>
         {userId && (
           <>
@@ -53,7 +53,7 @@ const Index = () => {
       <div className="mt-8 flex flex-wrap justify-center border-t pt-3 text-muted-foreground">
         <ProfileEditDialog />
         <ChangePasswordDialog />
-        <Button variant="ghost" className="h-11" onClick={signOut}>登出</Button>
+        <Button variant="ghost" className="h-11" onClick={signOut}>Sign out</Button>
       </div>
     </div>
   );

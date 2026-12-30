@@ -2,7 +2,8 @@ import type { TimeEntry } from "@/types";
 
 const DAY = 1440;
 const STEP = 15;
-const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /* ---------- dates: always the day on this phone, never UTC ---------- */
@@ -14,13 +15,13 @@ export function daysAgo(days: number) {
 }
 export function dayLabel(day: string) {
   const [y, m, d] = day.split("-").map(Number);
-  return `${m}月${d}日（${WEEK[new Date(y, m - 1, d).getDay()]}）`;
+  return `${d} ${MONTHS[m - 1]} (${WEEK[new Date(y, m - 1, d).getDay()]})`;
 }
 export function shiftMonth(month: string, by: number) {
   const [y, m] = month.split("-").map(Number);
   return isoDay(new Date(y, m - 1 + by, 1)).slice(0, 7);
 }
-export const monthLabel = (month: string) => `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`;
+export const monthLabel = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 
 /* ---------- times: minutes after midnight; an end after midnight is over 1440 ---------- */
 export function toMinutes(time: string | null) {
@@ -49,6 +50,7 @@ export const endLabel = (start: number, end: number) => `${end >= DAY ? "翌日 
 
 /* ---------- money ---------- */
 export const money = (n: number) => "$" + Number(n || 0).toLocaleString("en-HK", { maximumFractionDigits: 2 });
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const roundCents = (n: number) => Math.round(n * 100) / 100;
 
 /* ---------- what this person usually fills in ---------- */
@@ -86,14 +88,12 @@ export function usualWords(texts: string[], max = 4) {
 }
 
 /* ---------- hours of a saved entry ---------- */
-// The database keeps start, end and hours but not the break. The gap between them is the break, if it is one we offer.
-export const BREAKS = [0, 15, 30, 45, 60, 90, 120];
+// Hours are end minus start. Some older entries were typed with other hours; `fits` is false for those, so they are left as they are.
 export function savedTimes(entry: TimeEntry) {
   const start = toMinutes(entry.start_time);
   let end = toMinutes(entry.end_time);
-  if (start == null || end == null) return { start: null, end: null, rest: 0, fits: false };
+  if (start == null || end == null) return { start: null, end: null, fits: false };
   if (end <= start) end += DAY;
-  const rest = Math.round(end - start - Number(entry.hours || 0) * 60);
-  const fits = entry.work_type === "job" || BREAKS.includes(rest);
-  return { start, end, rest: fits && entry.work_type === "hourly" ? rest : 0, fits };
+  const fits = entry.work_type === "job" || Math.round(end - start - Number(entry.hours || 0) * 60) === 0;
+  return { start, end, fits };
 }
