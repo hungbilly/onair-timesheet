@@ -28,7 +28,7 @@ function namesIn(title: string, phrases: Phrase[], before = "") {
   return { found, left };
 }
 
-// "(C)-Ann & Bob Deluxe Pre (Nicole)": the couple's own names are not colleagues.
+// "(C)-Ann & Bob Deluxe Pre (Kay)": the couple's own names are not colleagues.
 const COUPLE = /^(\(C\)[\s-]*(?:\([^)]*\)[\s-]*)?)([\p{L}.' -]*?\p{L}+\s*(?:&|and)\s*[\p{L}.']+)/iu;
 
 function forJobs(event: CalendarEvent, phrases: Phrase[]) {
