@@ -1,4 +1,4 @@
-
+import { today } from "@/lib/timesheet";
 import { useState, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ interface PersonalExpensesProps {
 }
 
 const PersonalExpenses = ({ refreshTrigger = 0 }: PersonalExpensesProps) => {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(today().slice(0, 7));
   const [expenses, setExpenses] = useState<any[]>([]);
   const [showMerchantChart, setShowMerchantChart] = useState(false);
   const [showDayChart, setShowDayChart] = useState(false);

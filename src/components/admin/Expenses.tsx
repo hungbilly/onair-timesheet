@@ -1,3 +1,4 @@
+import { today } from "@/lib/timesheet";
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ interface ExpensesProps {
 
 const Expenses = ({ userRole }: ExpensesProps) => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(today().slice(0, 7));
   const [studioTotal, setStudioTotal] = useState(0);
   const [personalTotal, setPersonalTotal] = useState(0);
   const [loading, setLoading] = useState(false);

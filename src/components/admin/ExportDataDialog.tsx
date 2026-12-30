@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { monthLabel, shiftMonth, today } from "@/lib/timesheet";
 import {
   Dialog,
   DialogContent,
@@ -7,24 +8,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ExportDataDialogProps {
+  month: string; // the month on the page, ticked to start with
   employees: { id: string; full_name: string; email: string }[];
-  onExportCsv: (selectedMonths: string[], selectedEmployees: string[], includeReceipts: boolean) => void;
-  onExportXlsx: (selectedMonths: string[], selectedEmployees: string[], includeReceipts: boolean) => void;
+  onExportCsv: (selectedMonths: string[], selectedEmployees: string[], includeReceipts: boolean) => Promise<void>;
+  onExportXlsx: (selectedMonths: string[], selectedEmployees: string[], includeReceipts: boolean) => Promise<void>;
 }
 
 const ExportDataDialog = ({
+  month,
   employees,
   onExportCsv,
   onExportXlsx,
@@ -35,18 +32,8 @@ const ExportDataDialog = ({
   const [isOpen, setIsOpen] = useState(false);
 
   // Generate array of last 12 months
-  const getLastTwelveMonths = () => {
-    const months = [];
-    const today = new Date();
-    for (let i = 0; i < 12; i++) {
-      const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
-      const monthStr = date.toISOString().slice(0, 7);
-      months.push(monthStr);
-    }
-    return months;
-  };
-
-  const months = getLastTwelveMonths();
+  const months = Array.from({ length: 12 }, (_, i) => shiftMonth(today().slice(0, 7), -i));
+  const [working, setWorking] = useState(false);
 
   const handleMonthToggle = (month: string) => {
     setSelectedMonths((prev) =>
@@ -75,25 +62,25 @@ const ExportDataDialog = ({
     );
   };
 
-  const handleExport = (type: "csv" | "xlsx") => {
-    const monthsToExport = selectedMonths.length > 0 ? selectedMonths : months;
-    const employeesToExport =
-      selectedEmployees.length > 0
-        ? selectedEmployees
-        : employees.map((emp) => emp.id);
-
-    if (type === "csv") {
-      onExportCsv(monthsToExport, employeesToExport, includeReceipts);
-    } else {
-      onExportXlsx(monthsToExport, employeesToExport, includeReceipts);
+  const handleExport = async (type: "csv" | "xlsx") => {
+    if (!selectedMonths.length) return toast.error("請揀月份");
+    setWorking(true);
+    try {
+      const everyone = employees.map((emp) => emp.id);
+      await (type === "csv" ? onExportCsv : onExportXlsx)(selectedMonths, selectedEmployees.length ? selectedEmployees : everyone, includeReceipts);
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Error exporting:", error);
+      toast.error("Export 唔到，請檢查網絡再試。");
+    } finally {
+      setWorking(false);
     }
-    setIsOpen(false);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (open) setSelectedMonths([month]); setIsOpen(open); }}>
       <DialogTrigger asChild>
-        <Button>Export</Button>
+        <Button variant="outline" className="h-11">Export</Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -125,10 +112,7 @@ const ExportDataDialog = ({
                     onCheckedChange={() => handleMonthToggle(month)}
                   />
                   <Label htmlFor={`month-${month}`}>
-                    {new Date(month).toLocaleDateString(undefined, {
-                      year: "numeric",
-                      month: "long",
-                    })}
+                    {monthLabel(month)}
                   </Label>
                 </div>
               ))}
@@ -136,7 +120,7 @@ const ExportDataDialog = ({
           </div>
           <div>
             <div className="flex items-center justify-between mb-2">
-              <Label>Employees</Label>
+              <Label>Staff</Label>
               <Button
                 variant="outline"
                 size="sm"
@@ -166,22 +150,23 @@ const ExportDataDialog = ({
             </ScrollArea>
           </div>
         </div>
-        <div className="flex items-center space-x-2 mt-4 mb-2">
+        <p className="text-sm text-muted-foreground">冇揀同事，即係全部有記錄嘅同事。</p>
+        <div className="flex items-center space-x-2">
           <Checkbox
             id="include-receipts"
             checked={includeReceipts}
             onCheckedChange={(checked) => setIncludeReceipts(checked as boolean)}
           />
           <Label htmlFor="include-receipts" className="cursor-pointer">
-            Include receipt files (will download as ZIP)
+            Include receipts (ZIP)
           </Label>
         </div>
         <div className="flex justify-end space-x-2 mt-4">
-          <Button variant="outline" onClick={() => handleExport("csv")}>
-            Export as CSV
+          <Button variant="outline" disabled={working} onClick={() => handleExport("csv")}>
+            CSV
           </Button>
-          <Button onClick={() => handleExport("xlsx")}>
-            Export as Spreadsheet
+          <Button className="bg-[#1b3a6b] text-white hover:bg-[#1b3a6b]/90" disabled={working} onClick={() => handleExport("xlsx")}>
+            {working ? "Working…" : "Excel"}
           </Button>
         </div>
       </DialogContent>

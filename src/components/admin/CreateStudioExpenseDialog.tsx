@@ -1,4 +1,4 @@
-
+import { today } from "@/lib/timesheet";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -63,7 +63,7 @@ const CreateStudioExpenseDialog = ({ onExpenseCreated }: CreateStudioExpenseDial
       details: "",
       amount: "",
       method: "Credit Card (Master)",
-      date: new Date().toISOString().split('T')[0],
+      date: today(),
     },
   });
 
@@ -97,7 +97,7 @@ const CreateStudioExpenseDialog = ({ onExpenseCreated }: CreateStudioExpenseDial
         details: "",
         amount: "",
         method: "Credit Card (Master)",
-        date: new Date().toISOString().split('T')[0],
+        date: today(),
       });
     } catch (error) {
       console.error("Error creating studio expense:", error);

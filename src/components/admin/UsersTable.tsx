@@ -1,23 +1,4 @@
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useState } from "react";
 import EditUserDialog from "./EditUserDialog";
-import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
 
 interface User {
   id: string;
@@ -26,92 +7,20 @@ interface User {
   full_name: string | null;
 }
 
-interface UsersTableProps {
-  users: User[];
-  onUpdateRole: (userId: string, newRole: "admin" | "manager" | "staff") => void;
-  onDeleteUser: (userId: string) => void;
-  onUserUpdated: () => void;
-}
+const ROLE = { admin: "Admin", manager: "Manager", staff: "Staff" };
 
-const UsersTable = ({ users, onUpdateRole, onDeleteUser, onUserUpdated }: UsersTableProps) => {
-  const [userToDelete, setUserToDelete] = useState<string | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-
-  const handleDeleteClick = (userId: string) => {
-    setUserToDelete(userId);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDeleteConfirm = () => {
-    if (userToDelete) {
-      onDeleteUser(userToDelete);
-      setUserToDelete(null);
-      setDeleteDialogOpen(false);
-    }
-  };
-
-  return (
-    <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>User Info</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.map((user) => (
-            <TableRow key={user.id}>
-              <TableCell>
-                <div className="flex flex-col gap-1">
-                  <span>{user.email}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {user.full_name || "No display name"}
-                  </span>
-                </div>
-              </TableCell>
-              <TableCell>
-                <Select
-                  value={user.role}
-                  onValueChange={(value: "admin" | "manager" | "staff") =>
-                    onUpdateRole(user.id, value)
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="staff">Staff</SelectItem>
-                  </SelectContent>
-                </Select>
-              </TableCell>
-              <TableCell className="space-x-2">
-                <EditUserDialog user={user} onUserUpdated={onUserUpdated} />
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleDeleteClick(user.id)}
-                >
-                  Delete
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      <DeleteConfirmationDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        onConfirm={handleDeleteConfirm}
-        title="Delete User"
-        description="Are you sure you want to delete this user? All user data will be permanently removed. This action cannot be undone."
-      />
-    </>
-  );
-};
+const UsersTable = ({ users, onUserUpdated }: { users: User[]; onUserUpdated: () => void }) => (
+  <ul className="divide-y rounded-xl border bg-card">
+    {users.map((user) => (
+      <li key={user.id} className="flex items-center justify-between gap-3 px-4 py-2">
+        <div className="min-w-0">
+          <p className="break-words font-medium">{user.full_name || "(No name)"}{user.role !== "staff" && <span className="ml-2 rounded bg-[#eaf0f9] px-2 py-0.5 text-xs text-[#1b3a6b]">{ROLE[user.role]}</span>}</p>
+          <p className="break-words text-sm text-muted-foreground">{user.email}</p>
+        </div>
+        <EditUserDialog user={user} onUserUpdated={onUserUpdated} />
+      </li>
+    ))}
+  </ul>
+);
 
 export default UsersTable;

@@ -57,11 +57,11 @@ const CreateUserDialog = ({ onUserCreated }: CreateUserDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>Create User</Button>
+        <Button className="h-11 bg-[#1b3a6b] text-white hover:bg-[#1b3a6b]/90">Add account</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create New User</DialogTitle>
+          <DialogTitle>Add account</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>

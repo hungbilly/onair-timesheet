@@ -8,10 +8,13 @@ import type { ExpenseEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
 import { dayLabel, daysAgo, money, plural, today } from "@/lib/timesheet";
 import { ExpenseEntryForm } from "./ExpenseEntryForm";
-import { ListState, MonthBar, primaryButton } from "./fields";
+import { isLate } from "@/lib/payroll";
+import { ListState, MonthBar, Notice, primaryButton, SectionHead, type Review } from "./fields";
 
-export const ExpensesTab = ({ userId }: { userId: string }) => {
-  const [month, setMonth] = useState(today().slice(0, 7));
+export const ExpensesTab = ({ userId, review }: { userId: string; review?: Review }) => {
+  const [ownMonth, setOwnMonth] = useState(today().slice(0, 7));
+  const month = review?.month ?? ownMonth;
+  const setMonth = review?.onMonth ?? setOwnMonth;
   const [expenses, setExpenses] = useState<ExpenseEntry[]>([]);
   const [recent, setRecent] = useState<ExpenseEntry[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -51,6 +54,7 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
   const saved = (day: string, keepOpen: boolean) => {
     if (!keepOpen) { setAdding(false); setEditing(null); }
     loadRecent();
+    review?.onChanged();
     if (day.slice(0, 7) === month) load();
     else setMonth(day.slice(0, 7));
   };
@@ -61,6 +65,7 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
     setDeleting(null);
     if (error) return toast.error("刪除唔到，請再試。");
     toast.success("Deleted");
+    review?.onChanged();
     load();
     loadRecent();
   };
@@ -73,6 +78,9 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
     <div className="space-y-5">
       {adding ? (
         <ExpenseEntryForm userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
+      ) : review ? (
+        <SectionHead title="Expense" summary={state === "ready" ? summary : " "}
+          action={<Button variant="outline" className="h-11" onClick={() => { setAdding(true); setEditing(null); }}><Plus /> Add</Button>} />
       ) : (
         <Button className={primaryButton} onClick={() => { setAdding(true); setEditing(null); }}>
           <Plus /> Add expense
@@ -80,7 +88,7 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
       )}
 
       <section className="space-y-2">
-        <MonthBar month={month} summary={state === "ready" ? summary : " "} onChange={(m) => { setMonth(m); setEditing(null); }} />
+        {!review && <MonthBar month={month} summary={state === "ready" ? summary : " "} onChange={(m) => { setMonth(m); setEditing(null); }} />}
         {state !== "ready" || !expenses.length ? (
           <ListState failed={state === "failed"} loading={state === "loading"} empty="呢個月未有 expense。" onRetry={() => { setState("loading"); load(); }} />
         ) : (
@@ -93,6 +101,7 @@ export const ExpensesTab = ({ userId }: { userId: string }) => {
                   <div className="min-w-0">
                     <p className="text-sm text-muted-foreground">{dayLabel(expense.date)}</p>
                     <p className="break-words font-medium">{expense.description}</p>
+                    {review && isLate(expense.created_at, review.approvedAt) && <Notice>Approve 之後先入</Notice>}
                   </div>
                   <p className="shrink-0 text-lg font-medium">{money(expense.amount)}</p>
                 </div>

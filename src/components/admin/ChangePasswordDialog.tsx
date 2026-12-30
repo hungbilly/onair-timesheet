@@ -49,7 +49,7 @@ const ChangePasswordDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Change Password</Button>
+        <Button variant="ghost" className="h-11">Change password</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

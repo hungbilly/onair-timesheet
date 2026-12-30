@@ -1,138 +1,72 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { LogOut, DollarSign } from "lucide-react";
 import { toast } from "sonner";
-import UserManagement from "@/components/admin/UserManagement";
-import EmployeeStats from "@/components/admin/EmployeeStats";
-import EmployeeDetails from "@/components/admin/EmployeeDetails";
-import VendorBills from "@/components/admin/VendorBills";
-import VendorManagement from "@/components/admin/VendorManagement";
-import CompanyIncome from "@/components/admin/CompanyIncome";
-import Expenses from "@/components/admin/Expenses";
-import ProfitLoss from "@/components/admin/ProfitLoss";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ChangePasswordDialog from "@/components/admin/ChangePasswordDialog";
+import EmployeeDetails from "@/components/admin/EmployeeDetails";
+import More from "@/components/admin/More";
+import Payroll from "@/components/admin/Payroll";
+import UserManagement from "@/components/admin/UserManagement";
+import VendorBills from "@/components/admin/VendorBills";
 import { supabase } from "@/integrations/supabase/client";
+
+const tab = "h-11 rounded px-1 text-base data-[state=active]:text-[#1b3a6b]";
+const small = "h-10 rounded text-sm data-[state=active]:text-[#1b3a6b]";
 
 const Admin = () => {
   const navigate = useNavigate();
-  const [userRole, setUserRole] = useState<"admin" | "manager" | "staff" | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [userRole, setUserRole] = useState<"admin" | "manager" | null>(null);
 
   useEffect(() => {
     const checkUserAccess = async () => {
-      setIsLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate("/login");
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile || (profile.role !== "admin" && profile.role !== "manager")) {
-        navigate("/");
-        return;
-      }
-
+      if (!user) return navigate("/login");
+      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+      if (profile?.role !== "admin" && profile?.role !== "manager") return navigate("/");
       setUserRole(profile.role);
-      setIsLoading(false);
     };
-
     checkUserAccess();
   }, [navigate]);
 
-  const handleSignOut = async () => {
-    try {
-      await supabase.auth.signOut();
-      toast.success("Signed out successfully");
-      navigate("/login");
-    } catch (error) {
-      toast.error("Error signing out");
-    }
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) return toast.error("Sign out 唔到，請再試。");
+    navigate("/login");
   };
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
+  if (!userRole) return <div className="flex h-screen items-center justify-center text-muted-foreground">Loading…</div>;
 
   return (
-    <div className="container mx-auto py-8 px-4 sm:px-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <h1 className="text-3xl font-bold">
-          {userRole === "admin" ? "Admin" : "Manager"} Dashboard
-        </h1>
-        <div className="flex items-center gap-4 w-full sm:w-auto">
-          <ChangePasswordDialog />
-          <Button 
-            variant="outline" 
-            onClick={handleSignOut}
-            className="gap-2"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
-        </div>
-      </div>
-      
-      <Tabs defaultValue="stats" className="space-y-4">
-        <TabsList className="flex flex-wrap gap-1 h-auto">
-          {userRole === "admin" && (
-            <TabsTrigger value="users" className="mb-1">User Management</TabsTrigger>
-          )}
-          <TabsTrigger value="stats" className="mb-1">Employee Stats</TabsTrigger>
-          <TabsTrigger value="employee-details" className="mb-1">Employee Details</TabsTrigger>
-          <TabsTrigger value="bills" className="mb-1">Vendor Bills</TabsTrigger>
-          <TabsTrigger value="vendors" className="mb-1">Vendors</TabsTrigger>
-          <TabsTrigger value="income" className="mb-1">Company Income</TabsTrigger>
-          <TabsTrigger value="expenses" className="mb-1">Expenses</TabsTrigger>
-          {userRole === "admin" && (
-            <TabsTrigger value="profitloss" className="mb-1">Profit/Loss</TabsTrigger>
-          )}
+    <div lang="zh-Hant-HK" className="mx-auto max-w-3xl px-4 pb-10 pt-5">
+      <h1 className="mb-4 text-xl font-medium">{userRole === "admin" ? "Admin" : "Manager"}</h1>
+      <Tabs defaultValue="payroll">
+        <TabsList className="grid h-auto w-full grid-cols-4">
+          <TabsTrigger value="payroll" className={tab}>Payroll</TabsTrigger>
+          <TabsTrigger value="bills" className={tab}>Bills</TabsTrigger>
+          <TabsTrigger value="staff" className={tab}>Staff</TabsTrigger>
+          <TabsTrigger value="more" className={tab}>More</TabsTrigger>
         </TabsList>
-
-        {userRole === "admin" && (
-          <TabsContent value="users">
-            <UserManagement />
-          </TabsContent>
-        )}
-
-        <TabsContent value="stats">
-          <EmployeeStats />
+        <TabsContent value="payroll" className="mt-5"><Payroll /></TabsContent>
+        <TabsContent value="bills" className="mt-5"><VendorBills /></TabsContent>
+        <TabsContent value="staff" className="mt-5">
+          {userRole === "admin" ? (
+            <Tabs defaultValue="accounts">
+              <TabsList className="grid h-auto w-full max-w-sm grid-cols-2">
+                <TabsTrigger value="accounts" className={small}>Accounts</TabsTrigger>
+                <TabsTrigger value="details" className={small}>Contact &amp; pay details</TabsTrigger>
+              </TabsList>
+              <TabsContent value="accounts" className="mt-4"><UserManagement /></TabsContent>
+              <TabsContent value="details" className="mt-4"><EmployeeDetails /></TabsContent>
+            </Tabs>
+          ) : <EmployeeDetails />}
         </TabsContent>
-
-        <TabsContent value="employee-details">
-          <EmployeeDetails />
-        </TabsContent>
-
-        <TabsContent value="bills">
-          <VendorBills />
-        </TabsContent>
-
-        <TabsContent value="vendors">
-          <VendorManagement />
-        </TabsContent>
-
-        <TabsContent value="income">
-          <CompanyIncome />
-        </TabsContent>
-
-        <TabsContent value="expenses">
-          <Expenses userRole={userRole as "admin" | "manager"} />
-        </TabsContent>
-
-        {userRole === "admin" && (
-          <TabsContent value="profitloss">
-            <ProfitLoss />
-          </TabsContent>
-        )}
+        <TabsContent value="more" className="mt-5"><More userRole={userRole} /></TabsContent>
       </Tabs>
+      <div className="mt-8 flex flex-wrap justify-center border-t pt-3 text-muted-foreground">
+        <ChangePasswordDialog />
+        <Button variant="ghost" className="h-11" onClick={signOut}>Sign out</Button>
+      </div>
     </div>
   );
 };
