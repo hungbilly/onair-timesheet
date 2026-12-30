@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadReceipt } from "@/lib/uploadReceipt";
 
 const ExpenseForm = () => {
   const [date, setDate] = useState("");
@@ -55,16 +56,7 @@ const ExpenseForm = () => {
         }
 
         // Upload new file
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('receipts')
-          .upload(fileName, file);
-
-        if (uploadError) {
-          throw uploadError;
-        }
-        receiptPath = fileName;
+        receiptPath = await uploadReceipt(file);
       }
 
       const expenseData = {

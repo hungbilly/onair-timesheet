@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Save, X, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadReceipt } from "@/lib/uploadReceipt";
 
 interface ExpenseCreateRowProps {
   onSave: () => void;
@@ -29,14 +30,7 @@ export const ExpenseCreateRow = ({ onSave }: ExpenseCreateRowProps) => {
 
       let receiptPath = null;
       if (file) {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('receipts')
-          .upload(fileName, file);
-
-        if (uploadError) throw uploadError;
-        receiptPath = fileName;
+        receiptPath = await uploadReceipt(file);
       }
 
       const { error } = await supabase

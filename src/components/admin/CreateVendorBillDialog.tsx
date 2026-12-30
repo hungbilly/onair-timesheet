@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadReceipt } from "@/lib/uploadReceipt";
 
 interface CreateVendorBillDialogProps {
   onBillCreated: () => void;
@@ -64,14 +65,7 @@ const CreateVendorBillDialog = ({ onBillCreated }: CreateVendorBillDialogProps) 
 
       let invoicePath = null;
       if (file) {
-        const fileExt = file.name.split(".").pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from("receipts")
-          .upload(fileName, file);
-
-        if (uploadError) throw uploadError;
-        invoicePath = fileName;
+        invoicePath = await uploadReceipt(file);
       }
 
       // Set the due date to the first day of the selected month

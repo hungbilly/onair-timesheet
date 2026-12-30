@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Pencil, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadReceipt } from "@/lib/uploadReceipt";
 import type { ExpenseEntry } from "@/types";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 
@@ -33,14 +34,7 @@ export const ExpenseRow = ({ expense, onDelete, onUpdate }: ExpenseRowProps) => 
         }
 
         // Upload new file
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('receipts')
-          .upload(fileName, file);
-
-        if (uploadError) throw uploadError;
-        receiptPath = fileName;
+        receiptPath = await uploadReceipt(file);
       }
 
       const { error } = await supabase

@@ -1,0 +1,7 @@
+# Lets Netlify build and publish this site straight from GitHub (main), without Lovable.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
