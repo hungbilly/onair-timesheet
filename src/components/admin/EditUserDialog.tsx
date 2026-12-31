@@ -53,6 +53,8 @@ const EditUserDialog = ({ user, onUserUpdated }: EditUserDialogProps) => {
     const wanted = [...new Set(names.split(/[,，、]/).map((n) => n.trim()).filter(Boolean))];
     const added = wanted.filter((n) => !saved.includes(n)), gone = saved.filter((n) => !wanted.includes(n));
     if (added.length) {
+      // A name once set aside as "not a colleague" can be given to someone later.
+      await supabase.from("calendar_phrases").delete().is("user_id", null).in("phrase", added);
       const { error } = await supabase.from("calendar_phrases").insert(added.map((phrase) => ({ phrase, user_id: user.id })));
       if (error?.code === "23505") throw new Error("taken");
       if (error) throw error;

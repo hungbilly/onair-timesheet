@@ -12,6 +12,7 @@ import type { Suggestion } from "@/lib/suggestions";
 import { money, monthLabel, plural, toHours } from "@/lib/timesheet";
 import { cn } from "@/lib/utils";
 import ExportDataDialog from "./ExportDataDialog";
+import UnknownNames from "./UnknownNames";
 
 const total = (l: PersonMonth) => l.pay + l.expense;
 const details = (l: PersonMonth) =>
@@ -159,6 +160,8 @@ const Payroll = () => {
           )}
         </section>
       )}
+
+      {people && <UnknownNames people={people} />}
 
       <MonthBar month={month} onChange={changeMonth}
         summary={state !== "ready" ? " " : lines.length ? `${lines.length} ${lines.length === 1 ? "person" : "people"} · ${money(sum)} · ${waiting ? `${waiting} to approve` : "All approved"}` : "$0"} />

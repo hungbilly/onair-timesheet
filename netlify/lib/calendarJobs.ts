@@ -4,10 +4,13 @@
 export type Source = { calendar_id: string; kind: "jobs" | "studio" | "own"; user_id: string | null; starts_with: string[] | null };
 export type Phrase = { phrase: string; user_id: string | null }; // no user_id: words that look like a colleague but are not
 export type CalendarEvent = { id: string; day: string; time: string | null; title: string };
+export type Unknown = { event_key: string; date: string; title: string; word: string }; // word is empty when no name is written
 export type Suggestion = { event_key: string; user_id: string; date: string; title: string; note: string | null };
 
 // Days that are not a job, or not certain yet.
 const NOT_WORK = /zoom|cxl|cancel|取消|無期|pencil ?mark|取一|\boff\b|\bal\b|補假|\bwfh\b|not in hk|follow ?up|\bfw\b|interview|\btrial\b|用化妝枱|？/i;
+// Besides client jobs, marked (C), only these say that a colleague worked. "Dinner with Sam" does not.
+const WORK = /assistant|助手|shoot|\bdemo\b|onair|wedding|ceremony|banquet|maternity|portrait|workshop|\bexpo\b/i;
 const CLOCK = String.raw`\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|nn)?`;
 const TIMES = new RegExp(String.raw`${CLOCK}(?:\s*[-–/]\s*${CLOCK})+(?![\d\p{L}])|\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|nn)(?![\p{L}])`, "giu");
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -36,7 +39,7 @@ function forJobs(event: CalendarEvent, phrases: Phrase[]) {
   // One or two letters, such as "K", are a colleague only on an assistant line. Elsewhere they can be a client's initial.
   const helping = /assistant|助手/i.test(title);
   const { found } = namesIn(title.replace(COUPLE, "$1 "), helping ? phrases : phrases.filter((p) => !p.user_id || p.phrase.length > 2));
-  if (!found.length) return null;
+  if (!found.length || !(/^\(C\)/i.test(title) || WORK.test(title))) return null;
   const times = (title.match(TIMES) || []).map((t) => t.trim()).join(", ") || null;
   if (helping) {
     const rest = tidy(namesIn(title, phrases).left.replace(TIMES, " ").split(/[：:]/)[0]);
@@ -97,4 +100,24 @@ export function suggestionsFrom(calendars: { source: Source; events: CalendarEve
     }
   }
   return list.sort((a, b) => a.date.localeCompare(b.date) || a.event_key.localeCompare(b.event_key));
+}
+
+// Assistant lines with a name that is not on the list: a new colleague, or a slip of the keyboard.
+const PLAIN = /\b(?:assistant|onair|studio|workshop|wedding|ceremony|banquet|demo|shoot(?:ing)?|full|half|day|pre|post|expo|morning|afternoon|evening|am|pm|nn|only|for|at|the|to|from|need|with|by|billy)\b/gi;
+export function unknownNames(calendars: { source: Source; events: CalendarEvent[] }[], phrases: Phrase[]): Unknown[] {
+  const list: Unknown[] = [];
+  for (const { source, events } of calendars) {
+    if (source.kind !== "jobs") continue;
+    for (const e of events) {
+      if (!/assistant|助手/i.test(e.title) || NOT_WORK.test(e.title)) continue;
+      const line = e.title.replace(/[（]/g, "(").replace(/[）]/g, ")").split(/[：:](?!\d)/)[0];
+      const { found, left } = namesIn(line, phrases);
+      const words = left.replace(TIMES, " ").replace(/\([^)]*\)/g, " ").replace(PLAIN, " , ").split(/[^\p{L}\d'. -]+|\s(?:and|-)\s|\s-|-\s/iu)
+        .map((w) => tidy(w)).filter((w) => /^[a-z]/i.test(w) && w.length <= 40);
+      const add = (word: string) => list.push({ event_key: "jobs:" + e.id, date: e.day, title: e.title.trim().slice(0, 120), word });
+      if (words.length) [...new Set(words)].forEach(add);
+      else if (!found.length) add("");
+    }
+  }
+  return list;
 }

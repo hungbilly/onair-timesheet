@@ -1,4 +1,4 @@
-import { suggestionsFrom, type CalendarEvent, type Phrase, type Source } from "../lib/calendarJobs";
+import { suggestionsFrom, unknownNames, type CalendarEvent, type Phrase, type Source } from "../lib/calendarJobs";
 
 const FIRST_DAY = "2026-12-01"; // earlier months are already paid
 const DAYS_BACK = 60;
@@ -53,7 +53,7 @@ export default async function calendarJobs() {
   // If one calendar cannot be read nothing is saved, so a fault never removes suggestions.
   const calendars = await Promise.all(sources.map(async (source) => ({ source, events: await readCalendar(source.calendar_id, token, from, to) })));
   const rows = suggestionsFrom(calendars, phrases).filter((s) => s.date >= from && s.date <= to);
-  const saved = await json(`${url}/rest/v1/rpc/save_job_suggestions`, { method: "POST", headers, body: JSON.stringify({ p_from: from, p_to: to, p_rows: rows }) });
+  const saved = await json(`${url}/rest/v1/rpc/save_job_suggestions`, { method: "POST", headers, body: JSON.stringify({ p_from: from, p_to: to, p_rows: rows, p_unknown: unknownNames(calendars, phrases) }) });
   return new Response(`Saved ${saved}`);
 }
 

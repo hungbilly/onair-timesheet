@@ -20,6 +20,12 @@ export type Database = {
         Update: { phrase?: string; user_id?: string | null }
         Relationships: []
       }
+      calendar_unknowns: {
+        Row: { date: string; event_key: string; title: string; word: string }
+        Insert: { date: string; event_key: string; title: string; word: string }
+        Update: { date?: string; event_key?: string; title?: string; word?: string }
+        Relationships: []
+      }
       job_suggestions: {
         Row: { date: string; dismissed_at: string | null; event_key: string; note: string | null; title: string; user_id: string }
         Insert: { date: string; dismissed_at?: string | null; event_key: string; note?: string | null; title: string; user_id: string }
