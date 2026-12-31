@@ -33,10 +33,12 @@ const COUPLE = /^(\(C\)[\s-]*(?:\([^)]*\)[\s-]*)?)([\p{L}.' -]*?\p{L}+\s*(?:&|an
 
 function forJobs(event: CalendarEvent, phrases: Phrase[]) {
   const title = event.title.replace(/[（]/g, "(").replace(/[）]/g, ")");
-  const { found } = namesIn(title.replace(COUPLE, "$1 "), phrases);
+  // One or two letters, such as "K", are a colleague only on an assistant line. Elsewhere they can be a client's initial.
+  const helping = /assistant|助手/i.test(title);
+  const { found } = namesIn(title.replace(COUPLE, "$1 "), helping ? phrases : phrases.filter((p) => !p.user_id || p.phrase.length > 2));
   if (!found.length) return null;
   const times = (title.match(TIMES) || []).map((t) => t.trim()).join(", ") || null;
-  if (/assistant|助手/i.test(title)) {
+  if (helping) {
     const rest = tidy(namesIn(title, phrases).left.replace(TIMES, " ").split(/[：:]/)[0]);
     return { users: found, title: /\p{L}{3}/u.test(rest) ? rest[0].toUpperCase() + rest.slice(1) : "Assistant", note: times || event.time };
   }
