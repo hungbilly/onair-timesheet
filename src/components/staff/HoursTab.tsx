@@ -8,7 +8,9 @@ import type { TimeEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
 import { dayLabel, daysAgo, money, plural, savedTimes, toHours, toTime, today } from "@/lib/timesheet";
 import { hoursDiffer, isLate } from "@/lib/payroll";
+import { openSuggestions, startFrom, type FormStart, type Suggestion } from "@/lib/suggestions";
 import { HoursForm } from "./HoursForm";
+import { JobSuggestions } from "./JobSuggestions";
 import { ListState, MonthBar, Notice, primaryButton, SectionHead, type Review } from "./fields";
 
 const details = (e: TimeEntry) => {
@@ -29,6 +31,8 @@ export const HoursTab = ({ userId, review }: { userId: string; review?: Review }
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [recent, setRecent] = useState<TimeEntry[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [from, setFrom] = useState<FormStart | undefined>();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
@@ -63,6 +67,29 @@ export const HoursTab = ({ userId, review }: { userId: string; review?: Review }
   }, [load]);
   useEffect(() => { loadRecent(); }, [loadRecent]);
 
+  // Days this person was down to work, from the studio calendars. The page works without them.
+  const loadSuggestions = useCallback(async () => {
+    const { data } = await supabase.from("job_suggestions").select("event_key,user_id,date,title,note,dismissed_at").eq("user_id", userId)
+      .gte("date", daysAgo(60)).lte("date", today()).is("dismissed_at", null).order("date", { ascending: false });
+    setSuggestions(data || []);
+  }, [userId]);
+  useEffect(() => { loadSuggestions(); }, [loadSuggestions]);
+
+  const putAway = async (s: Suggestion, away: boolean) => {
+    const { error } = await supabase.from("job_suggestions").update({ dismissed_at: away ? new Date().toISOString() : null }).eq("event_key", s.event_key).eq("user_id", s.user_id);
+    if (error) return toast.error("儲存唔到，請再試。");
+    if (away) toast("已收起", { action: { label: "Undo", onClick: () => putAway(s, false) } });
+    loadSuggestions();
+    review?.onChanged();
+  };
+  const top = useRef<HTMLDivElement>(null);
+  const startAdding = (start?: FormStart) => {
+    setFrom(start);
+    setAdding(true);
+    setEditing(null);
+    if (start) requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+
   const saved = (day: string, keepOpen: boolean) => {
     if (!keepOpen) { setAdding(false); setEditing(null); }
     loadRecent();
@@ -86,15 +113,18 @@ export const HoursTab = ({ userId, review }: { userId: string; review?: Review }
   const total = entries.reduce((n, e) => n + Number(e.total_salary || 0), 0);
   const summary = [hours && plural(toHours(hours * 60), "hr"), jobs && plural(jobs, "job"), money(total)].filter(Boolean).join(" · ");
 
+  const waiting = recent ? openSuggestions(suggestions, recent).filter((s) => !review || s.date.startsWith(month)) : [];
+
   return (
-    <div className="space-y-5">
+    <div ref={top} className="space-y-5">
+      {!(adding && from) && <JobSuggestions list={waiting} onAdd={(s) => startAdding(startFrom(s, recent || []))} onAway={(s) => putAway(s, true)} />}
       {adding && recent ? (
-        <HoursForm userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
+        <HoursForm key={from ? from.date + from.description : "new"} start={from} userId={userId} recent={recent} onSaved={saved} onCancel={() => setAdding(false)} />
       ) : review ? (
         <SectionHead title="Hours" summary={state === "ready" ? summary : " "}
-          action={<Button variant="outline" className="h-11" disabled={adding} onClick={() => { setAdding(true); setEditing(null); }}><Plus /> Add</Button>} />
+          action={<Button variant="outline" className="h-11" disabled={adding} onClick={() => startAdding()}><Plus /> Add</Button>} />
       ) : (
-        <Button className={primaryButton} disabled={adding} onClick={() => { setAdding(true); setEditing(null); }}>
+        <Button className={primaryButton} disabled={adding} onClick={() => startAdding()}>
           <Plus /> Add hours
         </Button>
       )}

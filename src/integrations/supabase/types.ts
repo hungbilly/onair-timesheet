@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      calendar_phrases: {
+        Row: { phrase: string; user_id: string | null }
+        Insert: { phrase: string; user_id?: string | null }
+        Update: { phrase?: string; user_id?: string | null }
+        Relationships: []
+      }
+      calendar_unknowns: {
+        Row: { date: string; event_key: string; title: string; word: string }
+        Insert: { date: string; event_key: string; title: string; word: string }
+        Update: { date?: string; event_key?: string; title?: string; word?: string }
+        Relationships: []
+      }
+      job_suggestions: {
+        Row: { date: string; dismissed_at: string | null; event_key: string; note: string | null; title: string; user_id: string }
+        Insert: { date: string; dismissed_at?: string | null; event_key: string; note?: string | null; title: string; user_id: string }
+        Update: { date?: string; dismissed_at?: string | null; event_key?: string; note?: string | null; title?: string; user_id?: string }
+        Relationships: []
+      }
       account_invites: {
         Row: { created_at: string; created_by: string | null; email: string; full_name: string | null; role: Database["public"]["Enums"]["user_role"] }
         Insert: { created_at?: string; created_by?: string | null; email: string; full_name?: string | null; role?: Database["public"]["Enums"]["user_role"] }

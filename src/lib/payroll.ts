@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ExpenseEntry, TimeEntry } from "@/types";
 import { getMonthDateRange } from "@/utils/dateUtils";
-import { savedTimes, shiftMonth, today } from "./timesheet";
+import { openSuggestions, type Suggestion } from "./suggestions";
+import { daysAgo, savedTimes, shiftMonth, today } from "./timesheet";
 
 export type Person = { id: string; full_name: string; email: string };
 export type PersonMonth = {
@@ -82,6 +83,17 @@ export async function loadOpen(people: Person[]) {
   const thisMonth = today().slice(0, 7);
   const lines = await loadMonths(people, shiftMonth(thisMonth, -12), shiftMonth(thisMonth, -1));
   return lines.filter((l) => !l.approvedAt || l.lateCount).sort((a, b) => b.month.localeCompare(a.month));
+}
+
+// Jobs in the calendar that nobody has entered, up to yesterday. Without the calendar this is simply empty.
+export async function loadMissing(month: string): Promise<Suggestion[]> {
+  const { startDate, endDate } = getMonthDateRange(month);
+  const last = endDate < today() ? endDate : daysAgo(1);
+  const [jobs, entries] = await Promise.all([
+    supabase.from("job_suggestions").select("event_key,user_id,date,title,note,dismissed_at").gte("date", startDate).lte("date", last).is("dismissed_at", null),
+    everyRow<Pick<TimeEntry, "user_id" | "date" | "job_description">>((a, b) => supabase.from("timesheet_entries").select("user_id,date,job_description").gte("date", startDate).lte("date", endDate).order("id").range(a, b)),
+  ]);
+  return openSuggestions(jobs.data || [], entries);
 }
 
 export async function approve(userId: string, month: string) {
