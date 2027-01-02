@@ -56,6 +56,12 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2b1bebf8-b89a-4433-8834-be67feb6d7e6"
+      }
+    },
+    "owner": "billyonair"
   }
 }
