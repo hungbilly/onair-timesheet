@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "717724704387",
+    "project_id": "onair-timesheet",
+    "storage_bucket": "onair-timesheet.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:717724704387:android:cd89ab29863210f9f945b6",
+        "android_client_info": {
+          "package_name": "com.billyonair.timesheet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA38FZ_oW3q0tHWPUsiBD-jVo28ovSmzEk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
