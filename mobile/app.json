@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Timesheet",
+    "slug": "onair-timesheet",
+    "scheme": "onairtimesheet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.billyonair.timesheet",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.billyonair.timesheet",
+      "adaptiveIcon": { "backgroundColor": "#1B3A6B", "foregroundImage": "./assets/icon-foreground.png" }
+    },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      "expo-web-browser",
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 140, "backgroundColor": "#FFFFFF" }],
+      ["expo-image-picker", {
+        "cameraPermission": "用相機影低 receipt，然後連同 expense 一齊上載。",
+        "photosPermission": "由相簿揀 receipt 嘅相，然後連同 expense 一齊上載。",
+        "microphonePermission": false
+      }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
