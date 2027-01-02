@@ -7,6 +7,7 @@ export const unstable_settings = { anchor: "payroll" };
 const Layout = () => (
   <Tabs screenOptions={tabOptions}>
     {tabScreen("payroll", "Payroll", "people-outline")}
+    {tabScreen("check", "Check", "checkmark-done-circle-outline")}
     {tabScreen("bills", "Bills", "document-text-outline")}
     {tabScreen("more", "More", "ellipsis-horizontal-circle-outline")}
   </Tabs>

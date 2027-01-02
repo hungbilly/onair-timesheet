@@ -32,6 +32,24 @@ export type Database = {
         Update: { date?: string; dismissed_at?: string | null; event_key?: string; note?: string | null; title?: string; user_id?: string }
         Relationships: []
       }
+      push_devices: {
+        Row: { user_id: string; platform: string | null; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      reminder_settings: {
+        Row: { id: boolean; enabled: boolean; start_date: string | null }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      timesheet_reminders: {
+        Row: { event_key: string; user_id: string; date: string; times: number; last_at: string; reported_at: string | null }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       account_invites: {
         Row: { created_at: string; created_by: string | null; email: string; full_name: string | null; role: Database["public"]["Enums"]["user_role"] }
         Insert: { created_at?: string; created_by?: string | null; email: string; full_name?: string | null; role?: Database["public"]["Enums"]["user_role"] }
@@ -413,6 +431,9 @@ export type Database = {
     }
     Functions: {
       get_auth_user_role: { Args: never; Returns: string }
+      register_push_device: { Args: { p_token: string; p_platform: string }; Returns: undefined }
+      unregister_push_device: { Args: { p_token: string }; Returns: undefined }
+      set_timesheet_reminders: { Args: { p_on: boolean }; Returns: undefined }
       get_month_end_date: {
         Args: { month: number; year: number }
         Returns: string

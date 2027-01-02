@@ -1,7 +1,8 @@
 import Constants from "expo-constants";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { supabase } from "@/integrations/supabase/client";
+import { sendTest, stopPush } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useToast } from "./toast";
 import { Button, Card, color, Icon, Input, Row, Sheet, Small, T } from "./ui";
@@ -9,7 +10,7 @@ import { Button, Card, color, Icon, Input, Row, Sheet, Small, T } from "./ui";
 const Line = ({ label, onPress }: { label: string; onPress: () => void }) => <Row onPress={onPress} label={label}><T>{label}</T><Icon name="chevron-forward" size={18} tint={color.grey} /></Row>;
 
 export const Account = () => {
-  const { me, reload } = useSession();
+  const { me, push, reload } = useSession();
   const toast = useToast();
   const [open, setOpen] = useState<"name" | "password" | null>(null);
   const [name, setName] = useState("");
@@ -38,7 +39,9 @@ export const Account = () => {
     if (open === "name") reload();
     setOpen(null);
   };
+  const tryPush = async () => toast(await sendTest() ? "已發送，幾秒內會收到" : "發送唔到，請再試。");
   const signOut = async () => {
+    await stopPush();
     const { error } = await supabase.auth.signOut({ scope: "local" }); // only this phone
     if (error) toast("Sign out 唔到，請再試。", { failed: true });
   };
@@ -49,6 +52,12 @@ export const Account = () => {
       <Card>
         <Line label="Edit name" onPress={() => show("name")} />
         <Line label="Change password" onPress={() => show("password")} />
+      </Card>
+      <Card style={{ paddingVertical: 12, gap: 8 }}>
+        <T bold>Notification</T>
+        <Small>{push === "on" ? "已開。有工未填會提你。" : push === "denied" ? "未開，所以有工未填都提唔到你。" : push === "not-here" ? "要用正式安裝嘅 app 先收到，Expo Go 收唔到。" : push === "failed" ? "暫時開唔到，請檢查網絡，再開過個 app。" : "檢查緊…"}</Small>
+        {push === "denied" && <Button label="去設定開啟" onPress={() => Linking.openSettings()} />}
+        {push === "on" && <Button kind="outline" label="發送測試" onPress={tryPush} />}
       </Card>
       <Button kind="outline" label="Sign out" onPress={signOut} />
       <Small style={{ textAlign: "center" }}>Version {Constants.expoConfig?.version}</Small>

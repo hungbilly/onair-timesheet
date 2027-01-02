@@ -10,25 +10,52 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.billyonair.timesheet",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.billyonair.timesheet",
-      "adaptiveIcon": { "backgroundColor": "#1B3A6B", "foregroundImage": "./assets/icon-foreground.png" }
+      "adaptiveIcon": {
+        "backgroundColor": "#1B3A6B",
+        "foregroundImage": "./assets/icon-foreground.png"
+      }
     },
-    "web": { "bundler": "metro", "output": "single" },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-status-bar",
       "expo-font",
       "expo-web-browser",
-      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 140, "backgroundColor": "#FFFFFF" }],
-      ["expo-image-picker", {
-        "cameraPermission": "用相機影低 receipt，然後連同 expense 一齊上載。",
-        "photosPermission": "由相簿揀 receipt 嘅相，然後連同 expense 一齊上載。",
-        "microphonePermission": false
-      }]
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 140,
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "用相機影低 receipt，然後連同 expense 一齊上載。",
+          "photosPermission": "由相簿揀 receipt 嘅相，然後連同 expense 一齊上載。",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#1B3A6B"
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
